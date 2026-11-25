@@ -3,26 +3,81 @@ import FreeSimpleGUI as sg
 import functions
 import core
 
+sg.theme("SystemDefault")
 
-def update_list(window, cars):
-    values = []
+FONT = ("Arial", 13)
+WIDTH = 40
 
-    for i in range(len(cars)):
+shown = []
+
+def show_message(text, title="CarHub"):
+    layout = [
+        [sg.Text(text, font=FONT, size=(WIDTH, None))],
+        [sg.Push(), sg.Button("OK", size=(10, 1), font=FONT, bind_return_key=True), sg.Push()]
+    ]
+    window = sg.Window(title, layout, modal=True, keep_on_top=True, margins=(20, 15))
+    window.read(close=True)
+
+
+def show_error(text):
+    show_message(text, "Помилка")
+
+
+def ask_yes(text):
+    layout = [
+        [sg.Text(text, font=FONT, size=(WIDTH, None))],
+        [sg.Push(),
+         sg.Button("Так", key="yes", size=(10, 1), font=FONT),
+         sg.Button("Ні", key="no", size=(10, 1), font=FONT),
+         sg.Push()]
+    ]
+    window = sg.Window("Підтвердження", layout, modal=True, keep_on_top=True, margins=(20, 15))
+    event, _ = window.read(close=True)
+    return event == "yes"
+
+
+def ask_text(text, title):
+    layout = [
+        [sg.Text(text, font=FONT, size=(WIDTH, None))],
+        [sg.Input(key="value", size=(WIDTH, 1), font=FONT)],
+        [sg.Push(),
+         sg.Button("OK", key="ok", size=(10, 1), font=FONT, bind_return_key=True),
+         sg.Button("Скасувати", key="cancel", size=(10, 1), font=FONT),
+         sg.Push()]
+    ]
+    window = sg.Window(title, layout, modal=True, keep_on_top=True, margins=(20, 15), finalize=True)
+    window["value"].set_focus()
+    event, values = window.read(close=True)
+    if event == "ok":
+        return values["value"]
+    return None
+
+def update_table(window, cars, indexes=None):
+    if indexes is None:
+        indexes = range(len(cars))
+
+    shown.clear()
+    rows = []
+
+    for i in indexes:
         car = cars[i]
         if car["sold"]:
             status = "ПРОДАНО"
         else:
             status = "В наявності"
 
-        text = str(i + 1) + ". " + car["brand"] + " " + car["model"]
-        text += " | " + str(car["year"])
-        text += " | " + str(car["price"]) + "$"
-        text += " | " + str(car["mileage"]) + " км"
-        text += " | " + status
+        rows.append([i + 1, car["brand"], car["model"], car["year"],
+                     car["price"], car["mileage"], status])
+        shown.append(i)
 
-        values.append(text)
+    window["cars"].update(values=rows)
 
-    window["cars"].update(values=values)
+
+def selected_index(values):
+    rows = values["cars"]
+    if not rows:
+        return None
+    return shown[rows[0]]
 
 
 def main():
@@ -65,10 +120,18 @@ def main():
          sg.Button("Продані", key="sold"),
          sg.Button("Усі", key="all")],
 
-        [sg.Listbox(
+        [sg.Table(
             values=[],
+            headings=["№", "Марка", "Модель", "Рік", "Ціна ($)", "Пробіг (км)", "Статус"],
             key="cars",
-            size=(75, 12),
+            col_widths=[5, 14, 16, 8, 11, 13, 14],
+            auto_size_columns=False,
+            justification="left",
+            num_rows=12,
+            row_height=35,
+            font=("Arial", 11),
+            alternating_row_color="#dde6f5",
+            select_mode=sg.TABLE_SELECT_MODE_BROWSE,
             enable_events=True
         )],
 
@@ -90,21 +153,23 @@ def main():
         layout,
         font=("Arial", 11)
     )
+    window.finalize()
 
-    update_list(window, cars)
+    update_table(window, cars)
 
     while True:
         event, values = window.read()
         if event in (sg.WIN_CLOSED, "exit"):
             functions.write_cars(cars)
             break
+
         if event == "add":
             try:
                 if not values["brand"].strip() or not values["model"].strip():
-                    sg.popup_error("Введіть марку та модель")
+                    show_error("Введіть марку та модель")
                     continue
                 if not values["year"].isdigit() or not values["price"].isdigit() or not values["mileage"].isdigit():
-                    sg.popup_error("Рік, ціна та пробіг повинні бути числами")
+                    show_error("Рік, ціна та пробіг повинні бути числами")
                     continue
 
                 car = {
@@ -117,16 +182,16 @@ def main():
                 }
 
                 core.add_car(cars, car)
-                update_list(window, cars)
-                sg.popup("Машину додано")
+                update_table(window, cars)
+                show_message("Машину додано")
 
             except Exception as e:
-                sg.popup_error(str(e))
+                show_error(str(e))
 
         elif event == "cars":
-            indexes = window["cars"].get_indexes()
-            if indexes:
-                car = cars[indexes[0]]
+            index = selected_index(values)
+            if index is not None:
+                car = cars[index]
 
                 window["brand"].update(car["brand"])
                 window["model"].update(car["model"])
@@ -135,69 +200,63 @@ def main():
                 window["mileage"].update(str(car["mileage"]))
 
         elif event == "edit":
-            indexes = window["cars"].get_indexes()
-            if not indexes:
-                sg.popup_error("Оберіть машину")
+            index = selected_index(values)
+            if index is None:
+                show_error("Оберіть машину")
                 continue
 
             try:
                 if not values["brand"].strip() or not values["model"].strip():
-                    sg.popup_error("Введіть марку та модель")
+                    show_error("Введіть марку та модель")
                     continue
                 if not values["year"].isdigit() or not values["price"].isdigit() or not values["mileage"].isdigit():
-                    sg.popup_error("Неправильні числові дані")
+                    show_error("Неправильні числові дані")
                     continue
-
-                number = indexes[0] + 1
 
                 car = {
                     "brand": values["brand"].strip(),
                     "model": values["model"].strip(),
                     "year": int(values["year"]),
                     "price": int(values["price"]),
-                    "mileage": int(values["mileage"])
+                    "mileage": int(values["mileage"]),
+                    "sold": cars[index]["sold"]
                 }
 
-                core.edit_car(cars, number, car)
-                update_list(window, cars)
-                sg.popup("Машину змінено")
+                core.edit_car(cars, index + 1, car)
+                update_table(window, cars)
+                show_message("Машину змінено")
 
             except Exception as e:
-                sg.popup_error(str(e))
+                show_error(str(e))
+
         elif event == "delete":
-            indexes = window["cars"].get_indexes()
-            if not indexes:
-                sg.popup_error("Оберіть машину")
+            index = selected_index(values)
+            if index is None:
+                show_error("Оберіть машину")
                 continue
 
-            number = indexes[0] + 1
+            if ask_yes("Видалити цю машину?"):
+                core.delete_car(cars, index + 1)
+                update_table(window, cars)
 
-            if sg.popup_yes_no("Видалити цю машину?") == "Yes":
-                core.delete_car(cars, number)
-                update_list(window, cars)
         elif event == "show":
-            update_list(window, cars)
+            update_table(window, cars)
+
         elif event == "search_button":
             brand = values["search"].strip().lower()
             if not brand:
-                sg.popup_error("Введіть марку")
+                show_error("Введіть марку")
                 continue
 
             found = []
-
             for i in range(len(cars)):
                 if cars[i]["brand"].lower() == brand:
-                    found.append(
-                        str(i + 1) + ". " +
-                        cars[i]["brand"] + " " +
-                        cars[i]["model"] + " | " +
-                        str(cars[i]["price"]) + "$"
-                    )
+                    found.append(i)
 
-            window["cars"].update(values=found)
+            update_table(window, cars, found)
 
             if not found:
-                sg.popup("Машину не знайдено")
+                show_message("Машину не знайдено", "Пошук")
 
         elif event == "available" or event == "sold" or event == "all":
             filtered = []
@@ -210,46 +269,38 @@ def main():
                 elif event == "all":
                     filtered.append(i)
 
-            old_cars = []
-
-            for i in filtered:
-                old_cars.append(cars[i])
-
-            update_list(window, old_cars)
+            update_table(window, cars, filtered)
 
         elif event == "change_sold":
-            indexes = window["cars"].get_indexes()
-
-            if not indexes:
-                sg.popup_error("Оберіть машину")
+            index = selected_index(values)
+            if index is None:
+                show_error("Оберіть машину")
                 continue
 
-            number = indexes[0] + 1
-            core.change_sold(cars, number)
-            update_list(window, cars)
+            core.change_sold(cars, index + 1)
+            update_table(window, cars)
 
         elif event == "info":
-            indexes = window["cars"].get_indexes()
-
-            if not indexes:
-                sg.popup_error("Оберіть машину")
+            index = selected_index(values)
+            if index is None:
+                show_error("Оберіть машину")
                 continue
 
-            car = cars[indexes[0]]
+            car = cars[index]
 
             if car["sold"]:
                 status = "Продано"
             else:
                 status = "В наявності"
 
-            sg.popup(
-                "Марка: " + car["brand"],
-                "Модель: " + car["model"],
-                "Рік: " + str(car["year"]),
-                "Ціна: " + str(car["price"]) + "$",
-                "Пробіг: " + str(car["mileage"]) + " км",
-                "Статус: " + status
-            )
+            text = "Марка: " + car["brand"] + "\n"
+            text += "Модель: " + car["model"] + "\n"
+            text += "Рік: " + str(car["year"]) + "\n"
+            text += "Ціна: " + str(car["price"]) + "$\n"
+            text += "Пробіг: " + str(car["mileage"]) + " км\n"
+            text += "Статус: " + status
+
+            show_message(text, "Інформація")
 
         elif event == "sort":
             for i in range(len(cars)):
@@ -258,36 +309,35 @@ def main():
                         cars[j], cars[j + 1] = cars[j + 1], cars[j]
 
             functions.write_cars(cars)
-            update_list(window, cars)
+            update_table(window, cars)
 
         elif event == "discount":
-            indexes = window["cars"].get_indexes()
-            if not indexes:
-                sg.popup_error("Оберіть машину")
+            index = selected_index(values)
+            if index is None:
+                show_error("Оберіть машину")
                 continue
 
-            percent = sg.popup_get_text("Введіть відсоток знижки")
+            percent = ask_text("Введіть відсоток знижки", "Знижка")
 
             if percent and percent.isdigit():
-                number = indexes[0]
                 percent = int(percent)
 
                 if percent < 1 or percent > 99:
-                    sg.popup_error("Знижка має бути від 1 до 99")
-                elif cars[number]["sold"]:
-                    sg.popup_error("Машина вже продана")
+                    show_error("Знижка має бути від 1 до 99")
+                elif cars[index]["sold"]:
+                    show_error("Машина вже продана")
                 else:
-                    old_price = cars[number]["price"]
-                    cars[number]["price"] = old_price * (100 - percent) // 100
+                    old_price = cars[index]["price"]
+                    cars[index]["price"] = old_price * (100 - percent) // 100
 
                     functions.write_cars(cars)
-                    update_list(window, cars)
-                    sg.popup("Нова ціна:", cars[number]["price"], "$")
+                    update_table(window, cars)
+                    show_message("Нова ціна: " + str(cars[index]["price"]) + "$", "Знижка")
             else:
-                sg.popup_error("Неправильне значення")
+                show_error("Неправильне значення")
 
         elif event == "range":
-            text = sg.popup_get_text("Введіть мінімальну та максимальну ціну через пробіл")
+            text = ask_text("Введіть мінімальну та максимальну ціну через пробіл", "Діапазон")
             if text:
                 data = text.split()
                 if len(data) == 2 and data[0].isdigit() and data[1].isdigit():
@@ -297,12 +347,11 @@ def main():
 
                     for i in range(len(cars)):
                         if low <= cars[i]["price"] <= high:
-                            filtered.append(cars[i])
+                            filtered.append(i)
 
-                    update_list(window, filtered)
-
+                    update_table(window, cars, filtered)
                 else:
-                    sg.popup_error("Неправильний діапазон")
+                    show_error("Неправильний діапазон")
 
         elif event == "brands":
             counts = {}
@@ -319,11 +368,11 @@ def main():
             for brand in counts:
                 result += brand + " - " + str(counts[brand]) + "\n"
 
-            sg.popup(result if result else "Список машин порожній")
+            show_message(result if result else "Список машин порожній", "Марки")
 
         elif event == "stats":
             if len(cars) == 0:
-                sg.popup("Список машин порожній")
+                show_message("Список машин порожній", "Статистика")
             else:
                 sold_count = 0
                 total_price = 0
@@ -335,15 +384,19 @@ def main():
                         sold_count += 1
                         sold_sum += car["price"]
 
-                sg.popup( "Всього машин: " + str(len(cars)), "Продано: " + str(sold_count),
-                    "В наявності: " + str(len(cars) - sold_count),  "Середня ціна: " + str(total_price // len(cars)) + "$",
-                    "Сума продажів: " + str(sold_sum) + "$"
-                )
+                text = "Всього машин: " + str(len(cars)) + "\n"
+                text += "Продано: " + str(sold_count) + "\n"
+                text += "В наявності: " + str(len(cars) - sold_count) + "\n"
+                text += "Середня ціна: " + str(total_price // len(cars)) + "$\n"
+                text += "Сума продажів: " + str(sold_sum) + "$"
+
+                show_message(text, "Статистика")
+
         elif event == "clear":
-            if sg.popup_yes_no("Видалити всі машини?") == "Yes":
+            if ask_yes("Видалити всі машини?"):
                 cars.clear()
                 functions.write_cars(cars)
-                update_list(window, cars)
+                update_table(window, cars)
 
     window.close()
 

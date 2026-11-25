@@ -29,15 +29,15 @@
         "year": 2023,
         "price": 56900,
         "mileage": 38000,
-        "sold": true
+        "sold": false
     },
     {
         "brand": "Audi",
         "model": "RS7",
         "year": 2019,
-        "price": 66000,
+        "price": 46200,
         "mileage": 118000,
-        "sold": false
+        "sold": true
     },
     {
         "brand": "Dodge",
