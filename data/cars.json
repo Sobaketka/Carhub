@@ -5,7 +5,7 @@
         "year": 2018,
         "price": 42845,
         "mileage": 48900,
-        "sold": false
+        "sold": true
     },
     {
         "brand": "Toyota",
@@ -69,6 +69,14 @@
         "year": 2008,
         "price": 34000,
         "mileage": 92000,
+        "sold": false
+    },
+    {
+        "brand": "Lexus",
+        "model": "IS",
+        "year": 2020,
+        "price": 20000,
+        "mileage": 80000,
         "sold": false
     }
 ]
