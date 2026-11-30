@@ -1,4 +1,5 @@
 import os
+import time
 import FreeSimpleGUI as sg
 import functions
 import core
@@ -11,9 +12,8 @@ WIDTH = 40
 shown = []
 
 def show_message(text, title="CarHub"):
-    layout = [
-        [sg.Text(text, font=FONT, size=(WIDTH, None))],
-        [sg.Push(), sg.Button("OK", size=(10, 1), font=FONT, bind_return_key=True), sg.Push()]
+    layout = [ [sg.Text(text, font=FONT, size=(WIDTH, None))], [sg.Push(), sg.Button("OK", size=(10, 1),
+        font=FONT, bind_return_key=True), sg.Push()]
     ]
     window = sg.Window(title, layout, modal=True, keep_on_top=True, margins=(20, 15))
     window.read(close=True)
@@ -52,6 +52,31 @@ def ask_text(text, title):
         return values["value"]
     return None
 
+
+def open_compress_modal():
+    modal_layout = [[sg.Text("Назва архіву:", font=FONT)],[sg.Input(default_text="cars", key="archive_name")],
+        [sg.Button("Створити", key="create"),sg.Button("Скасувати", key="cancel")],]
+    modal_window = sg.Window("Архівування", modal_layout, modal=True, keep_on_top=True)
+
+    try:
+        while True:
+            event, values = modal_window.read()
+
+            if event in (sg.WIN_CLOSED, "cancel"):
+                return None
+
+            if event == "create":
+                name = values["archive_name"].strip()
+
+                if not name:
+                    sg.popup_error("Введіть назву архіву")
+                    continue
+
+                return name
+    finally:
+        modal_window.close()
+
+
 def update_table(window, cars, indexes=None):
     if indexes is None:
         indexes = range(len(cars))
@@ -89,6 +114,7 @@ def main():
     cars = functions.get_cars()
 
     layout = [
+        [sg.Text(time.strftime("%d.%m.%Y %H:%M:%S"), key="clock")],
         [sg.Text("CarHub - Автосалон", font=("Arial", 20, "bold"))],
 
         [sg.Text("Марка", size=(12, 1)),
@@ -145,7 +171,9 @@ def main():
 
         [sg.Button("Діапазон цін", key="range"),
          sg.Button("Очистити список", key="clear"),
-         sg.Button("Вихід", key="exit")]
+         sg.Button("Вихід", key="exit")],
+
+        [sg.Button("Архівувати", key="compress")]
     ]
 
     window = sg.Window(
@@ -158,7 +186,8 @@ def main():
     update_table(window, cars)
 
     while True:
-        event, values = window.read()
+        event, values = window.read(timeout=200)
+        window["clock"].update(value=time.strftime("%d.%m.%Y %H:%M:%S"))
         if event in (sg.WIN_CLOSED, "exit"):
             functions.write_cars(cars)
             break
@@ -392,11 +421,22 @@ def main():
 
                 show_message(text, "Статистика")
 
+        elif event == "compress":
+            archive_name = open_compress_modal()
+            if archive_name is not None:
+                try:
+                    archive_path = core.make_archive(archive_name)
+                except (ValueError, OSError) as error:
+                    show_error(str(error))
+                else:
+                    show_message("Архів створено:\n" + str(archive_path),"Архівування")
+
         elif event == "clear":
             if ask_yes("Видалити всі машини?"):
                 cars.clear()
                 functions.write_cars(cars)
                 update_table(window, cars)
+
 
     window.close()
 

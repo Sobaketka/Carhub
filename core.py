@@ -35,9 +35,24 @@ def clear_cars(cars):
     functions.write_cars(cars)
 
 
-def backup_todos(filepath=functions.FILEPATH):
+def backup_cars(filepath=functions.FILEPATH):
     source = Path(filepath)
     timestamp = datetime.now().strftime("%Y%m%d-%H%M%S-%f")
     backup = source.with_name(f"{source.stem}-backup-{timestamp}{source.suffix}")
     shutil.copy2(source, backup)
     return backup
+
+
+def make_archive(name):
+    name = name.strip()
+    if not name or name == "." or name == ".." or "/" in name or "\\" in name:
+        raise ValueError("Неправильна назва архіву")
+
+    source = Path(functions.FILEPATH)
+    timestamp = datetime.now().strftime("%Y%m%d-%H%M%S-%f")
+    destination = source.with_name(f"{name}-{timestamp}.zip")
+
+    import zipfile
+    with zipfile.ZipFile(destination, "x", compression=zipfile.ZIP_DEFLATED) as archive:
+        archive.write(source, arcname=source.name)
+    return destination

@@ -16,6 +16,8 @@ def do_help(cars, argument):
     print("brands   - скільки машин кожної марки")
     print("stats    - статистика")
     print("clear    - видалити всі машини")
+    print("backup - створити резервну копію")
+    print("archive - створити ZIP-архів")
     print("exit     - вихід")
 
 
@@ -286,6 +288,24 @@ def do_clear(cars, argument):
         core.clear_cars(cars)
         print("Всі машини видалено")
 
+
+def do_backup(cars, argument):
+    backup_file = core.backup_cars()
+    print("Резервну копію створено:", backup_file)
+
+
+def do_archive(cars, argument):
+    if not argument:
+        name = input("Введіть назву архіву: ")
+    else:
+        name = argument
+    try:
+        archive_file = core.make_archive(name)
+        print("Архів створено:", archive_file)
+    except ValueError as error:
+        print(error)
+
+
 def do_exit(cars, argument):
     functions.write_cars(cars)
     print("Збережено")
@@ -307,6 +327,8 @@ COMMANDS = {
     "brands": do_brands,
     "stats": do_stats,
     "clear": do_clear,
+    "backup": do_backup,
+    "archive": do_archive,
     "exit": do_exit,
 }
 
