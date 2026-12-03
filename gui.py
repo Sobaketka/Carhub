@@ -160,6 +160,23 @@ def main():
             select_mode=sg.TABLE_SELECT_MODE_BROWSE,
             enable_events=True
         )],
+    [sg.Text(
+        "CARHUB",
+        font=("Arial", 22, "bold"),
+        text_color="white",
+        background_color="#263238",
+        justification="center",
+        expand_x=True,
+        pad=(5, 10)
+    )],
+
+    [sg.Text(
+        "Система обліку автомобілів",
+        font=("Arial", 10),
+        text_color="#607D8B",
+        justification="center",
+        expand_x=True
+    )],
 
         [sg.Button("Інформація", key="info"),
          sg.Button("Змінити статус", key="change_sold"),
@@ -174,6 +191,7 @@ def main():
          sg.Button("Вихід", key="exit")],
 
         [sg.Button("Архівувати", key="compress")]
+
     ]
 
     window = sg.Window(
