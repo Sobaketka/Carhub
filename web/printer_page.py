@@ -1,6 +1,6 @@
 import streamlit as st
 from web import controller
-from services.printer import Printer
+from services.printer import create_pdf
 
 def render_printer_page():
     st.title("📄 PDF-звіт CarHub")
@@ -10,8 +10,7 @@ def render_printer_page():
     st.write(f"Кількість автомобілів: {len(cars)}")
     if st.button("Створити PDF-звіт"):
         try:
-            printer = Printer()
-            filename = printer.create_pdf(cars)
+            filename = create_pdf(cars)
             with open(filename, "rb") as file:
                 pdf_data = file.read()
 

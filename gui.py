@@ -3,7 +3,7 @@ import time
 import FreeSimpleGUI as sg
 import functions
 import core
-from services.printer import Printer
+from services.printer import create_pdf
 
 sg.theme("SystemDefault")
 
@@ -214,8 +214,7 @@ def main():
 
         if event == "print_pdf":
             try:
-                printer = Printer()
-                filename = printer.create_pdf(cars)
+                filename = create_pdf(cars)
                 sg.popup("PDF-звіт створено!", filename)
             except Exception as error:
                 sg.popup_error("Помилка:", str(error))

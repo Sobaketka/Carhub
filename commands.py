@@ -1,6 +1,6 @@
 import functions
 import core
-from services.printer import Printer
+from services.printer import create_pdf
 
 def do_help(cars, argument):
     print("add      - додати машину")
@@ -309,8 +309,7 @@ def do_archive(cars, argument):
 
 def do_print(cars, argument):
     try:
-        printer = Printer()
-        filename = printer.create_pdf(cars)
+        filename = create_pdf(cars)
         print("PDF-звіт створено:", filename)
     except Exception as error:
         print("Помилка створення PDF:", error)
