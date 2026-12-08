@@ -1,0 +1,74 @@
+[
+    {
+        "brand": "Audi",
+        "model": "R6",
+        "year": 2018,
+        "price": 42845,
+        "mileage": 48900,
+        "sold": false
+    },
+    {
+        "brand": "Toyota",
+        "model": "Supra",
+        "year": 2020,
+        "price": 47000,
+        "mileage": 29000,
+        "sold": true
+    },
+    {
+        "brand": "BMW",
+        "model": "M5",
+        "year": 2020,
+        "price": 52430,
+        "mileage": 46000,
+        "sold": false
+    },
+    {
+        "brand": "Audi",
+        "model": "A6",
+        "year": 2023,
+        "price": 56900,
+        "mileage": 38000,
+        "sold": false
+    },
+    {
+        "brand": "Audi",
+        "model": "RS7",
+        "year": 2019,
+        "price": 46200,
+        "mileage": 118000,
+        "sold": true
+    },
+    {
+        "brand": "Dodge",
+        "model": "Challenger",
+        "year": 2020,
+        "price": 73200,
+        "mileage": 18800,
+        "sold": false
+    },
+    {
+        "brand": "Chevrolet",
+        "model": "Camaro",
+        "year": 2024,
+        "price": 81000,
+        "mileage": 2900,
+        "sold": true
+    },
+    {
+        "brand": "BMW",
+        "model": "M5",
+        "year": 2020,
+        "price": 85000,
+        "mileage": 49000,
+        "sold": false
+    },
+    {
+        "brand": "Ford",
+        "model": "Mustang",
+        "year": 2008,
+        "price": 34000,
+        "mileage": 92000,
+        "sold": false
+    }
+]
