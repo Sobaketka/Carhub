@@ -3,6 +3,7 @@ import time
 import FreeSimpleGUI as sg
 import functions
 import core
+from services.printer import Printer
 
 sg.theme("SystemDefault")
 
@@ -190,7 +191,8 @@ def main():
          sg.Button("Очистити список", key="clear"),
          sg.Button("Вихід", key="exit")],
 
-        [sg.Button("Архівувати", key="compress")]
+        [sg.Button("Архівувати", key="compress")],
+        [sg.Button("Створити PDF-звіт", key="print_pdf")]
 
     ]
 
@@ -209,6 +211,14 @@ def main():
         if event in (sg.WIN_CLOSED, "exit"):
             functions.write_cars(cars)
             break
+
+        if event == "print_pdf":
+            try:
+                printer = Printer()
+                filename = printer.create_pdf(cars)
+                sg.popup("PDF-звіт створено!", filename)
+            except Exception as error:
+                sg.popup_error("Помилка:", str(error))
 
         if event == "add":
             try:

@@ -70,6 +70,7 @@ def build_parser():
     sub.add_parser("repl", help="Почати діалог")
     sub.add_parser("backup", help ="Створити резервну копію")
     sub.add_parser("archive", help="Створити ZIP-архів")
+    sub.add_parser("print", help="Створити PDF-звіт")
 
     return parser
 
@@ -133,6 +134,9 @@ def run_from_args(args):
 
     elif args.command == "archive":
         commands.dispatch(cars, "archive")
+
+    elif args.command == "print":
+        commands.dispatch(cars, "print")
 
 @click.group(help="Те саме через Click")
 def click_cli():
@@ -220,6 +224,10 @@ def click_backup():
 def click_archive():
     commands.dispatch(functions.get_cars(), "archive")
 
+@click_cli.command("print")
+def click_print():
+    commands.dispatch(functions.get_cars(), "print")
+
 @click_cli.command("repl")
 def click_repl():
     repl()
@@ -300,6 +308,10 @@ def typer_backup():
 @typer_app.command("archive")
 def typer_archive():
     commands.dispatch(functions.get_cars(), "archive")
+
+@typer_app.command("print")
+def typer_print():
+    commands.dispatch(functions.get_cars(), "print")
 
 @typer_app.command("repl")
 def typer_repl():

@@ -1,5 +1,6 @@
 import functions
 import core
+from services.printer import Printer
 
 def do_help(cars, argument):
     print("add      - додати машину")
@@ -18,6 +19,7 @@ def do_help(cars, argument):
     print("clear    - видалити всі машини")
     print("backup - створити резервну копію")
     print("archive - створити ZIP-архів")
+    print("print    - створити PDF-звіт про автомобілі")
     print("exit     - вихід")
 
 
@@ -305,6 +307,13 @@ def do_archive(cars, argument):
     except ValueError as error:
         print(error)
 
+def do_print(cars, argument):
+    try:
+        printer = Printer()
+        filename = printer.create_pdf(cars)
+        print("PDF-звіт створено:", filename)
+    except Exception as error:
+        print("Помилка створення PDF:", error)
 
 def do_exit(cars, argument):
     functions.write_cars(cars)
@@ -329,6 +338,7 @@ COMMANDS = {
     "clear": do_clear,
     "backup": do_backup,
     "archive": do_archive,
+    "print": do_print,
     "exit": do_exit,
 }
 
