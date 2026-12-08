@@ -1,5 +1,42 @@
+import os
 import streamlit as st
 from web import controller
+from web.printer_page import render_printer_page
+
+def get_car_image(car, number):
+    text = (car["brand"] + " " + car["model"]).lower().replace(" ", "")
+    filename = None
+    if "audi" in text and "a6" in text:
+        filename = "audi_a6.jpg"
+    elif "audi" in text and "r6" in text:
+        filename = "audi_r6.jpg"
+    elif "audi" in text and "rs7" in text:
+        filename = "audi_rs7.jpg"
+    elif "camaro" in text:
+        filename = "camaro.jpg"
+    elif "dodge" in text:
+        filename = "dodge.jpg"
+    elif "lexus" in text:
+        filename = "lexus.jpg"
+    elif "m5" in text:
+        if number % 2 == 0:
+            filename = "m5_2.jpg"
+        else:
+            filename = "m5_1.jpg"
+    elif "mustang" in text:
+        filename = "mustang.jpg"
+    elif "supra" in text:
+        filename = "supra.jpg"
+
+    if filename is None:
+        return None
+
+    project_folder = os.path.dirname(os.path.dirname(__file__))
+    image_path = os.path.join(project_folder, "images", filename)
+    if os.path.exists(image_path):
+        return image_path
+
+    return None
 
 
 def render_app():
@@ -8,6 +45,15 @@ def render_app():
         page_icon="🚗",
         layout="wide"
     )
+
+    page = st.sidebar.radio(
+        "Сторінка",
+        ["Автомобілі", "PDF-звіт"]
+    )
+
+    if page == "PDF-звіт":
+        render_printer_page()
+        return
 
     st.title("🚗 CarHub")
     st.write("Вебзастосунок для керування автомобілями")
@@ -58,22 +104,30 @@ def render_app():
         if status == "Продані" and not car["sold"]:
             continue
 
+
         with st.container(border=True):
-            st.write(
-                f"**{number}. {car['brand']} {car['model']}**"
-            )
+            photo_col, info_col = st.columns([1, 2])
+            image_path = get_car_image(car, number)
 
-            st.write(f"Рік: {car['year']}")
-            st.write(f"Ціна: {car['price']} $")
-            st.write(f"Пробіг: {car['mileage']} км")
+            with photo_col:
+                if image_path:
+                    st.image(image_path, width=350)
+                else:
+                    st.write("Фото відсутнє")
+            with info_col:
+                st.write(
+                    f"**{number}. {car['brand']} {car['model']}**" )
 
-            if car["sold"]:
-                st.write("Статус: Продано")
-            else:
-                st.write("Статус: В наявності")
+                st.write(f"Рік: {car['year']}")
+                st.write(f"Ціна: {car['price']} $")
+                st.write(f"Пробіг: {car['mileage']} км")
+
+                if car["sold"]:
+                    st.write("Статус: Продано")
+                else:
+                    st.write("Статус: В наявності")
 
             col1, col2 = st.columns(2)
-
             with col1:
                 if st.button("Змінити статус", key=f"status_{number}"):
                     controller.change_car_status(number)
@@ -85,31 +139,25 @@ def render_app():
                     st.rerun()
 
             with st.expander("Редагувати автомобіль"):
-
                 with st.form(f"edit_{number}"):
                     new_brand = st.text_input(
                         "Марка", value=car["brand"]
                     )
-
                     new_model = st.text_input(
                         "Модель", value=car["model"]
                     )
-
                     new_year = st.number_input(
                         "Рік", min_value=1886, max_value=2100,
                         value=int(car["year"]), key=f"year_{number}"
                     )
-
                     new_price = st.number_input(
                         "Ціна ($)", min_value=1,
                         value=int(car["price"]), key=f"price_{number}"
                     )
-
                     new_mileage = st.number_input(
                         "Пробіг (км)", min_value=0,
                         value=int(car["mileage"]), key=f"mileage_{number}"
                     )
-
                     save_button = st.form_submit_button("Зберегти")
 
                 if save_button:
